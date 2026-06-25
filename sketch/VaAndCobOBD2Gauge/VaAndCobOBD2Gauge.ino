@@ -87,38 +87,38 @@ warn = default warning value
 const String pidConfig[26][9] = {
 //  Label         unit     pid      fmt  min     max      skip digit warn
   { "ENG Load",   "%",    "0104",  "2", "0",   "100",   "0", "0", "80"   }, // 0
-  { "Coolant",    "`F",   "0105",  "1", "40",  "240",   "3", "0", "210"  }, // 1
-  { "MAP",        "psi",  "010B",  "0", "0",   "40",    "0", "1", "35"   }, // 2
+  { "Coolant",    "`C",   "0105",  "17","-40",  "130",   "3", "0", "105"  }, // 1
+  { "MAP",        "kPa",  "010B",  "19","0",   "300",   "0", "1", "250"  }, // 2
   { "ENG SPD",    "rpm",  "010C",  "3", "0",   "5500",  "0", "0", "4500" }, // 3
   { "PCM Volt",   "volt", "0142",  "4", "0",   "16",    "1", "1", "15"   }, // 4
-  { "Intake Tmp", "`F",   "010F",  "1", "0",   "150",   "3", "0", "120"  }, // 5
-  { "Trans Tmp",  "`F",   "0105",  "1", "40",  "240",   "3", "0", "200"  }, // 6  placeholder
+  { "Intake Tmp", "`C",   "010F",  "17","-40",  "80",    "3", "0", "60"   }, // 5
+  { "Oil Tmp",    "`C",   "015C",  "17","-40",  "150",   "3", "0", "130"  }, // 6
   { "Throttle",   "%",    "0111",  "2", "0",   "100",   "0", "0", "90"   }, // 7
-  { "VSS",        "mph",  "010D",  "0", "0",   "120",   "0", "0", "110"  }, // 8
+  { "SPEED",      "km/h", "010D",  "19","0",   "260",   "0", "0", "220"  }, // 8
   { "Short Fuel", "%",    "0106",  "7", "-25", "25",    "1", "1", "20"   }, // 9
   { "Long Fuel",  "%",    "0107",  "7", "-25", "25",    "1", "1", "20"   }, // 10
-  { "MAF",        "g/s",  "010C",  "8", "0",   "300",   "0", "1", "250"  }, // 11
+  { "MAF",        "g/s",  "0110",  "8", "0",   "250",   "0", "1", "200"  }, // 11
   { "O2 B1S1",    "v",    "0114",  "9", "0",   "1",     "2", "2", "0"    }, // 12
   { "O2 B1S2",    "v",    "0115",  "9", "0",   "1",     "2", "2", "0"    }, // 13
   { "Timing",     "deg",  "010E",  "10","0",   "60",    "1", "1", "55"   }, // 14
-  { "Baro",       "psi",  "0133",  "0", "10",  "17",    "3", "1", "16"   }, // 15
+  { "Baro",       "kPa",  "0133",  "19","60",  "120",   "3", "1", "110"  }, // 15
   { "EGR Err",    "%",    "012D",  "7", "-25", "25",    "3", "1", "20"   }, // 16
   { "Fuel Lvl",   "%",    "012F",  "2", "0",   "100",   "3", "0", "10"   }, // 17
   { "Abs Load",   "%",    "0143",  "4", "0",   "100",   "1", "0", "90"   }, // 18
   { "Rel Throt",  "%",    "0145",  "2", "0",   "100",   "0", "0", "90"   }, // 19
   { "Cmd EGR",    "%",    "012C",  "2", "0",   "100",   "0", "0", "90"   }, // 20
-  { "Fuel Pres",  "psi",  "010A",  "11","0",   "111",   "0", "1", "100"  }, // 21
-  { "Fuel Rate",  "g/h",  "015E",  "12","0",   "30",    "0", "0", "25"   }, // 22
-  { "Odo",        "mi",   "01A6",  "13","0",   "999999","0", "0", "0"    }, // 23
-  { "Amb Tmp",    "`F",   "0146",  "1", "-40", "150",   "3", "0", "120"  }, // 24
+  { "Fuel Pres",  "kPa",  "010A",  "20","0",   "765",   "0", "1", "700"  }, // 21
+  { "Fuel Rate",  "g/s",  "015E",  "21","0",   "150",   "0", "1", "120"  }, // 22
+  { "Cat Temp",   "`C",   "0120",  "18","0",   "1100",  "3", "0", "900"  }, // 23
+  { "Amb Tmp",    "`C",   "0146",  "17","-40",  "70",    "3", "0", "50"   }, // 24
   { "Run Time",   "s",    "011F",  "14","0",   "65535", "0", "0", "0"    }, // 25
 };
 
 String warningValue[26] = {
-  "80", "210", "35", "4500", "15", "120", "200",
-  "90", "110", "20", "20",   "250", "0",  "0",
-  "55", "16",  "20", "10",   "90", "90",
-  "90", "100", "25", "0",    "120", "0"
+  "80", "105", "250", "4500", "15", "60", "130",
+  "90", "220", "20",  "20",   "200", "0",  "0",
+  "55", "110", "20",  "10",   "90",  "90",
+  "90", "700", "120", "900",  "50",  "0"
 };
 /*  User configuration here to change display 
       layout 0      layout 1       layout 2     layout 3      layout 4     layout 5
@@ -278,30 +278,30 @@ float getTestData(uint8_t pidIdx) {
   float t = millis() / 1000.0;
   switch (pidIdx) {
     case 0:  return 35.0  + sin(t * 0.3)  * 12.0 + random(-2, 2);           // ENG Load 23-47%
-    case 1:  return 195.0 + sin(t * 0.05) * 8.0  + random(-1, 1);           // Coolant 187-203°F
-    case 2:  return 14.0  + sin(t * 0.4)  * 4.0  + random(-1, 1);           // MAP 10-18 psi
+    case 1:  return 90.0  + sin(t * 0.05) * 5.0  + random(-1, 1);           // Coolant 85-95°C
+    case 2:  return 100.0 + sin(t * 0.4)  * 30.0 + random(-2, 2);           // MAP 70-130 kPa
     case 3:  return 850.0 + sin(t * 0.2)  * 400.0 + random(-20, 20);        // RPM 450-1250
     case 4:  return 13.8  + sin(t * 0.1)  * 0.4  + random(-1, 1) * 0.1;    // Voltage 13.4-14.2v
-    case 5:  return 85.0  + sin(t * 0.15) * 15.0 + random(-2, 2);           // Intake 70-100°F
-    case 6:  return 178.0 + sin(t * 0.07) * 10.0 + random(-1, 1);           // Trans 168-188°F
+    case 5:  return 30.0  + sin(t * 0.15) * 10.0 + random(-1, 1);           // Intake 20-40°C
+    case 6:  return 100.0 + sin(t * 0.07) * 10.0 + random(-1, 1);           // Oil Tmp 90-110°C
     case 7:  return 18.0  + sin(t * 0.5)  * 10.0 + random(-2, 2);           // Throttle 8-28%
-    case 8:  return 45.0  + sin(t * 0.25) * 20.0 + random(-1, 1);           // VSS 25-65
+    case 8:  return 65.0  + sin(t * 0.25) * 30.0 + random(-1, 1);           // SPEED 35-95 km/h
     case 9:  return sin(t * 0.6)  * 4.0           + random(-1, 1) * 0.5;    // Short Fuel trim
     case 10: return sin(t * 0.2)  * 3.0           + random(-1, 1) * 0.3;    // Long Fuel trim
-    case 11: return 0.0;                                                      // MAF - no sensor
+    case 11: return 15.0 + sin(t * 0.3) * 8.0 + random(-1, 1);              // MAF 7-23 g/s
     case 12: return 0.45 + sin(t * 1.2)        * 0.35 + random(-1,1)*0.02;  // O2 B1S1
     case 13: return 0.45 + sin(t * 1.2 + 1.0)  * 0.35 + random(-1,1)*0.02; // O2 B1S2
     case 14: return 12.0 + sin(t * 0.4)  * 8.0  + random(-1, 1);            // Timing 4-20 deg
-    case 15: return 14.5 + sin(t * 0.02) * 0.3  + random(-1, 1) * 0.1;     // Baro
+    case 15: return 101.0 + sin(t * 0.02) * 2.0  + random(-1, 1) * 0.1;     // Baro 99-103 kPa
     case 16: return sin(t * 0.3)  * 5.0          + random(-1, 1);            // EGR Err
     case 17: return 62.0 + sin(t * 0.01) * 3.0;                              // Fuel Level
     case 18: return 40.0 + sin(t * 0.3)  * 15.0 + random(-2, 2);            // Abs Load
     case 19: return 18.0 + sin(t * 0.5)  * 10.0 + random(-2, 2);            // Rel Throt
     case 20: return 15.0 + sin(t * 0.3)  * 8.0  + random(-1, 1);            // Cmd EGR
-    case 21: return 48.0 + sin(t * 0.4)  * 6.0  + random(-1, 1);            // Fuel Pres
-    case 22: return 2.1  + sin(t * 0.3)  * 0.8  + random(-1, 1) * 0.1;     // Fuel Rate
-    case 23: return 87432.0;                                                  // Odometer static
-    case 24: return 68.0 + sin(t * 0.08) * 5.0  + random(-1, 1);            // Amb Tmp
+    case 21: return 420.0 + sin(t * 0.4) * 60.0 + random(-5, 5);             // Fuel Pres 360-480 kPa
+    case 22: return 8.0  + sin(t * 0.3)  * 3.0  + random(-1, 1) * 0.2;      // Fuel Rate 5-11 g/s
+    case 23: return 550.0 + sin(t * 0.05) * 100.0 + random(-10, 10);         // Cat Temp 450-650°C
+    case 24: return 22.0 + sin(t * 0.08) * 5.0  + random(-1, 1);             // Amb Tmp 17-27°C
     case 25: return t;                                                        // Run Time counts up
     default: return 0.0;
   }

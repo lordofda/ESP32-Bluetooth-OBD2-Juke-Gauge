@@ -1129,6 +1129,13 @@ void updateMeter(uint8_t pidNo, String response) {
       case 11: data = 3.0 * A * 0.14504; break;
       case 12: data = ((256.0 * A + B) / 20.0) * 0.264172; break;
       case 14: data = 256.0 * A + B; break;
+      case 15: data = ((256.0*A+B)/10.0 - 40.0) * 9.0/5.0 + 32.0; break;
+      case 16: data = A * 0.621371; break;
+      case 17: data = A - 40.0; break;
+      case 18: data = (256.0*A+B)/10.0 - 40.0; break;
+      case 19: data = A; break;
+      case 20: data = 3.0 * A; break;
+      case 21: data = (256.0*A+B)/20.0; break;
     }
   }
 
