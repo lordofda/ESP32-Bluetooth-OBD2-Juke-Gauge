@@ -75,34 +75,24 @@ void jpegRender(int xpos, int ypos) {
 
 /*-------show jpg image at x, y -----*/
 void show_spiffs_jpeg_image(String filename, int x, int y) {
-  // Load mypic.jpg from SPIFFS to show on screen
   if (!SPIFFS.begin(true)) {
-    Serial.println("Error: SPIFFS failed!");
-    tft.setTextColor(TFT_WHITE, TFT_RED);
-    tft.drawCentreString("Error: SPIFFS failed!", 159, 95, 4); 
+    Serial.println("SPIFFS not available - skipping image");
     return;
-  } 
+  }
   if (!SPIFFS.exists(filename)) {
-    Serial.println("Error: File not found!");
-    tft.setTextColor(TFT_WHITE, TFT_RED);
-    tft.drawCentreString("Error: File not found!", 159, 95, 4);
+    Serial.println("SPIFFS file " + String(filename) + " not found - skipping");
     SPIFFS.end();
     return;
   }
-    
     File imageFile = SPIFFS.open(filename);
     bool decoded = JpegDec.decodeSdFile(imageFile);
-    if (decoded) {
-      jpegRender(x, y);  // Show image onto the screen at given coordinates
+    if (!decoded) {
+      Serial.println("Failed to decode image - skipping");
     } else {
-      Serial.println("Error: Failed to decode image!");
-      tft.setTextColor(TFT_WHITE, TFT_RED);
-      tft.drawCentreString("Error: Failed to decode image!", 159, 95, 4);
+      jpegRender(x, y);
     }
-    
     imageFile.close();
     SPIFFS.end();
-  
 }
 
 

@@ -42,10 +42,10 @@ struct LayoutDef {
 // ============================================================
 const LayoutDef layoutDefs[] = {
 
-  // 0 - arc left, numeric right
+  // 0 - arc left, numeric right (Juke: fuel cons, battery, avg cons)
   { "Arc + Numeric", GRID_6CELL, 6, {
-    {0, GT_ARC}, {2, GT_ARC}, {3, GT_ARC},
-    {1, GT_NUMERIC}, {5, GT_NUMERIC}, {6, GT_NUMERIC}
+    {0, GT_ARC}, {22, GT_ARC}, {4, GT_ARC},
+    {1, GT_NUMERIC}, {6, GT_NUMERIC}, {5, GT_NUMERIC}
   }, 4 },
 
   // 1 - all arc

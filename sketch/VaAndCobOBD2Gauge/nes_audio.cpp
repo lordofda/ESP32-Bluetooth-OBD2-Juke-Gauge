@@ -1,5 +1,6 @@
 
 #include "nes_audio.h"
+#include <driver/sigmadelta.h>
 
 static void (*fc_callback)(); 
 
@@ -14,17 +15,25 @@ void Cartridge::frame_counter_cb(void (*action)()){
 
 void Cartridge::init(){//call for 4 channel use only
   
-  sigmaDeltaSetup(p1_pin, p1_channel, 88200);
-  sigmaDeltaWrite(p1_channel, 0);
+  sigmadelta_config_t sigmadelta_cfg;
 
-  sigmaDeltaSetup(p2_pin, p2_channel, 88200);
-  sigmaDeltaWrite(p2_channel, 0);
+  sigmadelta_cfg.channel = (sigmadelta_channel_t)p1_channel;
+  sigmadelta_cfg.sigmadelta_duty = 0;
+  sigmadelta_cfg.sigmadelta_prescale = 0;
+  sigmadelta_cfg.sigmadelta_gpio = (gpio_num_t)p1_pin;
+  sigmadelta_config(&sigmadelta_cfg);
 
-  sigmaDeltaSetup(n_pin, n_channel, 88200);
-  sigmaDeltaWrite(n_channel, 0);
+  sigmadelta_cfg.channel = (sigmadelta_channel_t)p2_channel;
+  sigmadelta_cfg.sigmadelta_gpio = (gpio_num_t)p2_pin;
+  sigmadelta_config(&sigmadelta_cfg);
 
-  sigmaDeltaSetup(t_pin, t_channel, 88200);
-  sigmaDeltaWrite(t_channel, 0);
+  sigmadelta_cfg.channel = (sigmadelta_channel_t)n_channel;
+  sigmadelta_cfg.sigmadelta_gpio = (gpio_num_t)n_pin;
+  sigmadelta_config(&sigmadelta_cfg);
+
+  sigmadelta_cfg.channel = (sigmadelta_channel_t)t_channel;
+  sigmadelta_cfg.sigmadelta_gpio = (gpio_num_t)t_pin;
+  sigmadelta_config(&sigmadelta_cfg);
   
 }
 

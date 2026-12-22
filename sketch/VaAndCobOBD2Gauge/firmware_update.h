@@ -21,23 +21,23 @@ WebServer server(80);
 
 /*------------ SOUND EFFECT ----------*/
  void beepbeep() { //2 shot beep
-  ledcWriteTone(buzzerChannel,2000);
+  ledcWriteTone(BUZZER_PIN,2000);
   delay(50);
-  ledcWriteTone(buzzerChannel,0);
+  ledcWriteTone(BUZZER_PIN,0);
   delay(50);
-  ledcWriteTone(buzzerChannel,2000);
+  ledcWriteTone(BUZZER_PIN,2000);
   delay(50);
-  ledcWriteTone(buzzerChannel,0);
+  ledcWriteTone(BUZZER_PIN,0);
  }              
  void beep() { 
-  ledcWriteTone(buzzerChannel,2000);
+  ledcWriteTone(BUZZER_PIN,2000);
   delay(500);
-  ledcWriteTone(buzzerChannel,0);
+  ledcWriteTone(BUZZER_PIN,0);
  }  
  void clickSound() {
-  ledcWriteTone(buzzerChannel,5000);
+  ledcWriteTone(BUZZER_PIN,5000);
   delay(5);
-  ledcWriteTone(buzzerChannel,0);
+  ledcWriteTone(BUZZER_PIN,0);
  } 
  /*-----------------------------*/
 //html update file
@@ -222,7 +222,7 @@ void performUpdate(Stream &updateSource, size_t updateSize) {
       uint8_t progress = written * 100 / total;
       tft.fillRectHGradient(59,67,progress*2,16,TFT_RED,TFT_GREEN);//progressbar 
       if (progress%10 == 0) Serial.print(F("*"));
-      ledcWriteTone(buzzerChannel,random(4000)+8000);//acceleraet sound effect
+      ledcWriteTone(BUZZER_PIN,random(4000)+8000);//acceleraet sound effect
     }); 
 
     //write firmware from SDCard here

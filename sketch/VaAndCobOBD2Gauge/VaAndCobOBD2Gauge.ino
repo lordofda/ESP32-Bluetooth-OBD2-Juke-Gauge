@@ -56,9 +56,7 @@ Preferences pref;         //create preference
 #define LDR_PIN 34       //LDR sensor
 #define BUZZER_PIN 26    //speaker
 #define SELECTOR_PIN 0  //push button
-// setting PWM properties
-#define backlightChannel 0
-#define buzzerChannel 2
+#define TFT_BL 21        // TFT backlight pin (fallback)
 
 //DISPLAY
 TFT_eSPI tft = TFT_eSPI();
@@ -92,7 +90,7 @@ const String pidConfig[26][9] = {
   { "ENG SPD",    "rpm",  "010C",  "3", "0",   "5500",  "0", "0", "4500" }, // 3
   { "PCM Volt",   "volt", "0142",  "4", "0",   "16",    "1", "1", "15"   }, // 4
   { "Intake Tmp", "`C",   "010F",  "17","-40",  "80",    "3", "0", "60"   }, // 5
-  { "Oil Tmp",    "`C",   "015C",  "17","-40",  "150",   "3", "0", "130"  }, // 6
+  { "AVG CONS",  "l/100","010C",  "23","0",    "30",    "0", "1", "20"   }, // 6
   { "Throttle",   "%",    "0111",  "2", "0",   "100",   "0", "0", "90"   }, // 7
   { "SPEED",      "km/h", "010D",  "19","0",   "260",   "0", "0", "220"  }, // 8
   { "Short Fuel", "%",    "0106",  "7", "-25", "25",    "1", "1", "20"   }, // 9
@@ -108,17 +106,17 @@ const String pidConfig[26][9] = {
   { "Rel Throt",  "%",    "0145",  "2", "0",   "100",   "0", "0", "90"   }, // 19
   { "Cmd EGR",    "%",    "012C",  "2", "0",   "100",   "0", "0", "90"   }, // 20
   { "Fuel Pres",  "kPa",  "010A",  "20","0",   "765",   "0", "1", "700"  }, // 21
-  { "Fuel Rate",  "g/s",  "015E",  "21","0",   "150",   "0", "1", "120"  }, // 22
+  { "Fuel Cons",  "l/100","0110",  "22","0",    "50",    "0", "1", "30"   }, // 22
   { "Cat Temp",   "`C",   "0120",  "18","0",   "1100",  "3", "0", "900"  }, // 23
   { "Amb Tmp",    "`C",   "0146",  "17","-40",  "70",    "3", "0", "50"   }, // 24
   { "Run Time",   "s",    "011F",  "14","0",   "65535", "0", "0", "0"    }, // 25
 };
 
 String warningValue[26] = {
-  "80", "105", "250", "4500", "15", "60", "130",
+  "80", "105", "250", "4500", "15", "60", "20",
   "90", "220", "20",  "20",   "200", "0",  "0",
   "55", "110", "20",  "10",   "90",  "90",
-  "90", "700", "120", "900",  "50",  "0"
+  "90", "700", "30", "900",  "50",  "0"
 };
 /*  User configuration here to change display 
       layout 0      layout 1       layout 2     layout 3      layout 4     layout 5
@@ -211,9 +209,9 @@ void checkCPUTemp() {  //temperature can read only when BT or Wifi Connected
       tft.drawCentreString("Auto-restart within 3 minutes", 159, 140, 4);
       tft.drawCentreString("OR", 159, 170, 4);
       tft.drawCentreString("Press button to restart", 159, 200, 4);
-      ledcWriteTone(buzzerChannel, 1500);
-      delay(5000);
-      ledcWriteTone(buzzerChannel, 0);
+      ledcWriteTone(BUZZER_PIN, 1500);
+      delay(50);
+      ledcWriteTone(BUZZER_PIN, 0);
       BTSerial.disconnect();  //disconnect bluetooth
       tft.fillScreen(TFT_BLACK);
       tft.writecommand(0x10);  //TFT sleep
@@ -256,10 +254,10 @@ void checkGenuine() {                          //check if genuine obd2 gauge - m
     tft.drawString("Not genuine Va&Cob Gauge!", 0, 115, 4);
     Serial.println(F("Not genuine Va&Cob Gauge!"));
     while (true) {  //beep
-      ledcWriteTone(buzzerChannel, 2000);
+      ledcWriteTone(BUZZER_PIN, 2000);
       digitalWrite(LED_RED_PIN, LOW);  //red on
       delay(500);
-      ledcWriteTone(buzzerChannel, 0);
+      ledcWriteTone(BUZZER_PIN, 0);
       digitalWrite(LED_RED_PIN, HIGH);  //red off
       delay(500);
     }
@@ -333,9 +331,8 @@ void setup() {
   digitalWrite(LED_GREEN_PIN, HIGH);    //off
   digitalWrite(LED_BLUE_PIN, HIGH);     //off
   //pwm setup
-  ledcSetup(buzzerChannel, 1500, 10);        //buzzer 10 bit
-  ledcSetup(backlightChannel, 12000, 8);     //backlight 8 bit
-  ledcAttachPin(BUZZER_PIN, buzzerChannel);  //attach buzzer
+  ledcAttach(BUZZER_PIN, 1500, 10);          //buzzer 10 bit
+  ledcAttach(TFT_BL, 12000, 8);              //backlight 8 bit
 
   //init communication
   Serial.begin(115200);
@@ -368,10 +365,8 @@ void setup() {
   // show_spiffs_jpeg_image("/vaandcob.jpg", 0, 0);// display logo image
   // delay(3000);
 
-  //backlight ledcAttachPin must be set after tft.init()
-  ledcAttachPin(TFT_BL, backlightChannel);  //attach backlight
   for (uint8_t i = 255; i > 0; i--) {       //fading effect
-    ledcWrite(backlightChannel, i);         //full bright
+    ledcWrite(TFT_BL, i);                  //full bright
     delay(5);
   }
   digitalWrite(LED_RED_PIN, HIGH);  //red off
@@ -379,7 +374,7 @@ void setup() {
   tft.fillRectVGradient(0, 0, 320, 26, TFT_YELLOW, 0x8400);
   tft.setTextColor(TFT_BLACK);
   tft.pushImage(0, 0, 320, 25, obd2gauge);  //show logo
-  ledcWrite(backlightChannel, 255);         //full bright
+  ledcWrite(TFT_BL, 255);                  //full bright
   tft.setTextColor(TFT_WHITE, TFT_RED);
   tft.drawRightString("   Config button ->", 319, 26, 2);
   String txt = " BUILD : " + compile_date;
@@ -500,9 +495,9 @@ void loop() {
       layout++;                               //change to next layout page
       if (layout == max_layout) layout = 0;
       pref.putUShort("layout", layout);
-      ledcWriteTone(buzzerChannel, 5000);  //play click sound
+      ledcWriteTone(BUZZER_PIN, 5000);  //play click sound
       delay(5);
-      ledcWriteTone(buzzerChannel, 0);
+      ledcWriteTone(BUZZER_PIN, 0);
       initScreen();  //open meter screen
                      //reset variable
       for (uint8_t i = 0; i < maxpidIndex - 1; i++) old_data[i] = 0.0;

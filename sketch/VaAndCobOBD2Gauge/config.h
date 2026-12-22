@@ -156,7 +156,8 @@ TFT_eSprite fence = TFT_eSprite(&tft);
 TaskHandle_t TaskHandle0 = NULL;
 
 void TaskPlayMusic(void *pvParameters) {
-  esp_task_wdt_init(62, false);
+  esp_task_wdt_config_t wdt_config = {62000, false, 0};
+  esp_task_wdt_init(&wdt_config);
   while (1) {
     player.play_nes(song, true, 0.25);
   }
@@ -751,7 +752,8 @@ void configMenu() {
       animation();
       vTaskDelete(TaskHandle0);
       pinMode(BUZZER_PIN, OUTPUT);
-      ledcAttachPin(BUZZER_PIN, buzzerChannel);
+      ledcDetach(BUZZER_PIN);
+      ledcAttach(BUZZER_PIN, 1500, 10);
       clickSound();
       tft.fillScreen(TFT_BLACK);
       tft.fillRectVGradient(0, 0, 320, 26, TFT_ORANGE, 0xfc00);

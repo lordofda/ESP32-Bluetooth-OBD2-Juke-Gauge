@@ -52,51 +52,57 @@ void scanBTdevice() {//scan bluetooth device
   Terminal(txt,0,48,320,191);
 
   //matching scan obd2 and config obd2
+  // try exact name match first; fall back to first device with non-empty name
+  int8_t matchIndex = -1;
   for (uint8_t i=0;i<btDeviceCount;i++) {
     txt = String(i+1)+". "+deviceName[i]+" - "+deviceAddr[i];
     Terminal(txt,0,48,320,191);//list devices
-    delay(100)  ;
+    delay(100);
 
-    if (deviceName[i] == client_name) {//match name.
-    //found device name "OBDII"
-      foundOBD2 = true;
-      //00:1d:a5:00:12:92 -> {0x00,0x1d,0xa5,0x00,0x12,0x92};
-      //copy match bt mac address to client_name to connect
-      String str = deviceAddr[i];
-      uint8_t StringCount = 0;
-      while (str.length() > 0) {
-        int8_t index = str.indexOf(':');
-        if (index == -1)  {// No : found
-          client_addr[StringCount] = strtol(str.c_str(), 0, 16);//convert hex string to byte
-          str = "";//set length to 0;
-          //exit loop while
-        } else {
-          client_addr[StringCount] = strtol(str.substring(0, index).c_str(),0,16);//convert hex string to byte
-          StringCount++;
-          str = str.substring(index+1);
-        }
-      }//while mac address copied to client_addr for connect below code
-      if (ByteArraytoString(client_addr) != ByteArraytoString(recent_client_addr)) {
-        pref.putBytes("recent_client",client_addr,sizeof(client_addr));//save new bt addr to pref.
-        Serial.println(F("Save a new BT client address"));
+    if (deviceName[i] == client_name) {
+      matchIndex = i;
+      break;//prefer exact name match
+    }
+    if (matchIndex < 0 && deviceName[i].length() > 0 && deviceName[i].charAt(0) == 'V') {
+      matchIndex = i;//fallback to first device starting with 'V' (e.g. V-Gate)
+    }
+  }
+
+  if (matchIndex >= 0) {
+    foundOBD2 = true;
+    //copy mac address from discovered device
+    String str = deviceAddr[matchIndex];
+    uint8_t StringCount = 0;
+    while (str.length() > 0) {
+      int8_t index = str.indexOf(':');
+      if (index == -1)  {// No : found
+        client_addr[StringCount] = strtol(str.c_str(), 0, 16);
+        str = "";
+      } else {
+        client_addr[StringCount] = strtol(str.substring(0, index).c_str(),0,16);
+        StringCount++;
+        str = str.substring(index+1);
       }
-    } else //not match
-       foundOBD2 = false;
- 
-  }//for loop list device
-
+    }
+    if (ByteArraytoString(client_addr) != ByteArraytoString(recent_client_addr)) {
+      pref.putBytes("recent_client",client_addr,sizeof(client_addr));
+      Serial.println(F("Save a new BT client address"));
+    }
+  } else {
+    foundOBD2 = false;
+  }
 
   //connect to obd2
   if (foundOBD2) {
-    txt = "Connecting to " + client_name +" - " + ByteArraytoString(client_addr);
+    txt = "Connecting to " + deviceName[matchIndex] +" - " + ByteArraytoString(client_addr);
     Terminal(txt,0,48,320,191);
     Serial.println(txt);
-    BTSerial.connect(client_addr, 0, sec_mask, role);//connect to OBDII adaptor
+    BTSerial.connect(client_addr, 0, sec_mask, role);
     bool blink = false;
     while(!BTSerial.connected(1000)) {
       Serial.print(F("."));
       blink =! blink;
-      digitalWrite(LED_BLUE_PIN,blink);//blue led offset
+      digitalWrite(LED_BLUE_PIN,blink);
       if (blink) tft.setTextColor(TFT_BLUE,TFT_BLACK);
       else tft.setTextColor(TFT_BLACK,TFT_BLACK);
       tft.drawRightString("$",319,210,4);
@@ -105,7 +111,7 @@ void scanBTdevice() {//scan bluetooth device
     Terminal("Connected Successfully!",0,48,320,191);  
     Serial.println(F("Connected Successfully!"));
     prompt = true;
-    digitalWrite(LED_GREEN_PIN, LOW);//green led 
+    digitalWrite(LED_GREEN_PIN, LOW);//green led
 
   } else {
     Terminal("OBDII Adaptor not found!",0,48,320,191);

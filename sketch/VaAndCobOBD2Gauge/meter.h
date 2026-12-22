@@ -79,8 +79,14 @@ float   old_data[maxpidIndex]       = {};
 uint8_t low_count  = 0;
 uint8_t high_count = 0;
 
-const float factoryECUOff = 12.5;
+const float factoryECUOff = 12.0;
 float ecu_off_volt        = factoryECUOff;
+
+float lastSpeedKph   = 0;
+float tripFuel_mL    = 0;
+float tripDistance_m = 0;
+float avgConsumption = 0;
+unsigned long lastTripCalc = 0;
 
 // ============================================================
 // MATH
@@ -998,11 +1004,18 @@ void initScreen() {
     slotsFilled++;
   }
   for (uint8_t i = slotsFilled; i < maxpidIndex; i++) {
-    pidList[i]        = pidConfig[ld.enginePid][2];
+    if (i == slotsFilled) {
+      pidList[i] = "010D";  // poll speed for l/100km calc
+    } else if (i == slotsFilled + 1) {
+      pidList[i] = "010C";  // poll RPM for LED shift light
+    } else {
+      pidList[i] = pidConfig[ld.enginePid][2];
+    }
     pidReadSkip[i]    = 0;
     pidCurrentSkip[i] = 0;
   }
   for (uint8_t i = 0; i < maxpidIndex; i++) old_data[i] = 0;
+  tripFuel_mL = 0; tripDistance_m = 0; avgConsumption = 0; lastTripCalc = 0;
 
   tft.fillScreen(TFT_BLACK);
 
@@ -1056,33 +1069,6 @@ void getAB(String elm_rsp) {
 }
 
 // ============================================================
-// engine_onoff - sleep when voltage drops (engine off)
-// ============================================================
-void engine_onoff(float data, uint8_t pid) {
-  if (pidList[pid] == "0142") {
-    int compare = ecu_off_volt / data;
-    if (compare > 0) engine_off_count++;
-    else             engine_off_count = 0;
-    if (engine_off_count > 20) {
-      if (pref.getUShort("layout", false) != layout)
-        pref.putUShort("layout", layout);
-      show_spiffs_jpeg_image("/mypic.jpg", 0, 0);
-      ledcWriteTone(buzzerChannel, 3136); delay(100);
-      ledcWriteTone(buzzerChannel, 2637); delay(100);
-      ledcWriteTone(buzzerChannel, 2093); delay(100);
-      ledcWriteTone(buzzerChannel, 0);
-      for (int i = 255; i > 0; i--) { ledcWrite(backlightChannel, i); delay(10); }
-      BTSerial.print("ATLP\r");
-      BTSerial.disconnect();
-      tft.fillScreen(TFT_BLACK);
-      tft.writecommand(0x10);
-      esp_sleep_enable_ext0_wakeup(GPIO_NUM_27, LOW);
-      esp_deep_sleep_start();
-    }
-  }
-}
-
-// ============================================================
 // UNIFIED updateMeter - String version (called from main loop)
 // ============================================================
 void updateMeter(uint8_t pidNo, String response) {
@@ -1092,8 +1078,26 @@ void updateMeter(uint8_t pidNo, String response) {
   if (pidNo >= ld.cellCount || ld.cells[pidNo].pid == 255) {
     if (graphActive) { bt_message = ""; return; }
     getAB(response);
-    float data = (256 * A + B) / 1000.0;
-    engine_onoff(data, pidNo);
+    if (pidList[pidNo] == "010D") {
+      lastSpeedKph = A;
+    } else if (pidList[pidNo] == "010C") {
+      float rpm = (256 * A + B) / 4.0;
+      if (rpm >= 4000) {
+        digitalWrite(LED_RED_PIN,   LOW);   // red on
+        digitalWrite(LED_GREEN_PIN, HIGH);  // green off
+        digitalWrite(LED_BLUE_PIN,  HIGH);  // blue off
+      } else if (rpm >= 2000) {
+        digitalWrite(LED_RED_PIN,   HIGH);  // red off
+        digitalWrite(LED_GREEN_PIN, HIGH);  // green off
+        digitalWrite(LED_BLUE_PIN,  LOW);   // blue on
+      } else {
+        digitalWrite(LED_RED_PIN,   HIGH);  // red off
+        digitalWrite(LED_GREEN_PIN, LOW);   // green on
+        digitalWrite(LED_BLUE_PIN,  HIGH);  // blue off
+      }
+    } else {
+      // voltage-only extra slots - data unused
+    }
     bt_message = "";
     return;
   }
@@ -1136,6 +1140,25 @@ void updateMeter(uint8_t pidNo, String response) {
       case 19: data = A; break;
       case 20: data = 3.0 * A; break;
       case 21: data = (256.0*A+B)/20.0; break;
+      case 22: {
+        float maf_gps = (256.0*A+B)/100.0;
+        unsigned long now = millis();
+        if (lastTripCalc > 0 && lastSpeedKph > 5) {
+          float dt = (now - lastTripCalc) / 1000.0;
+          if (dt > 0 && dt < 5) {
+            tripDistance_m += lastSpeedKph / 3.6 * dt;
+            tripFuel_mL += maf_gps * dt / 11.025;
+            if (tripDistance_m > 10)
+              avgConsumption = tripFuel_mL / tripDistance_m * 100.0;
+          }
+        }
+        lastTripCalc = now;
+        if (lastSpeedKph > 5)
+          data = maf_gps * 32.65 / lastSpeedKph;
+        else
+          data = 0;
+      } break;
+      case 23: data = avgConsumption; break;
     }
   }
 
@@ -1159,7 +1182,7 @@ void updateMeter(uint8_t pidNo, String response) {
     case GT_DOT:     plotDot(cellNum, label, data, warn, mn, mx, digit, pidNo);        break;
   }
 
-  if (pidConfig[pid][2] == "0142") engine_onoff(data, pidNo);
+  if (pidConfig[pid][2] == "0142") { /* unused voltage data */ }
   bt_message = "";
 }
 
@@ -1224,7 +1247,7 @@ void autoDim() {
   if (currentBrightness < targetBrightness) currentBrightness += 2;
   if (currentBrightness > targetBrightness) currentBrightness -= 2;
 
-  ledcWrite(backlightChannel, currentBrightness);
+  ledcWrite(TFT_BL, currentBrightness);
 
   #ifdef SERIAL_DEBUG
   Serial.printf("LDR:%d Smooth:%d Target:%d Bright:%d\n",
