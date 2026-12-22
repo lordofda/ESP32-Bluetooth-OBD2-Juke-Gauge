@@ -237,7 +237,7 @@ If no OBD2 response for 15 seconds:
 
 ## Features
 - 26 OBD2 PIDs configured (Ram 4.7L)
-- **50 selectable layout pages**
+- **51 selectable layout pages** (50 classic + Modern Juke)
 - **9 gauge styles:** arc, numeric, vertical bar, 7-segment, segmented bar, needle, C4 LED, VFD, dot matrix
 - **Full-screen scrolling line graph** — tap any cell
 - **Swipe to change pages**, tap to open graph
@@ -257,7 +257,7 @@ If no OBD2 response for 15 seconds:
 ## Setting Default Boot Layout
 ```cpp
 // In VaAndCobOBD2Gauge.ino:
-layout = pref.getUShort("layout", 0);  // change 0 to desired layout 0-49
+layout = pref.getUShort("layout", 50);  // change 50 to desired layout 0-50 (50 = Modern Juke)
 ```
 Only applies on first boot or after flash erase — once a layout is saved it boots to that layout.
 

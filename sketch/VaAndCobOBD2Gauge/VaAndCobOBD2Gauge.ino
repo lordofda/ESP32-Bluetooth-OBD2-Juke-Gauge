@@ -393,7 +393,7 @@ tempOffset : uint16_t
 warning value: uint16_t
 recent_client_addr : {0x00,0x00,0x00,0x00,0x00,0x00} array of bytes[6]
 }*/
-  layout = pref.getUShort("layout", 0);  //load layout setting from NVR
+  layout = pref.getUShort("layout", 50); //load layout setting from NVR (default: Modern Juke)
   if (layout >= max_layout) layout = 0;
   showsystem = pref.getBool("showsystem", false);             //load showsytem
   tempOffset = pref.getInt("tempOffset", factoryTempOffset);  //load defaultTempoffset
