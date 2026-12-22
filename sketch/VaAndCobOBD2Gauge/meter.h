@@ -1019,6 +1019,11 @@ void initScreen() {
 
   tft.fillScreen(TFT_BLACK);
 
+  if (ld.grid == GRID_MODERN) {
+    modernInitScreen();
+    return;
+  }
+
   for (uint8_t slot = 0; slot < ld.cellCount; slot++) {
     if (ld.cells[slot].pid == 255) continue;
     uint8_t cellNum = getCellNum(ld.grid, slot);
@@ -1095,6 +1100,9 @@ void updateMeter(uint8_t pidNo, String response) {
         digitalWrite(LED_GREEN_PIN, LOW);   // green on
         digitalWrite(LED_BLUE_PIN,  HIGH);  // blue off
       }
+    } else if (pidList[pidNo] == "0142") {
+      if (layoutDefs[layout].grid == GRID_MODERN && !(A == 0 && B == 0))
+        modernUpdateVoltage((256.0 * A + B) / 1000.0);
     } else {
       // voltage-only extra slots - data unused
     }
@@ -1169,6 +1177,13 @@ void updateMeter(uint8_t pidNo, String response) {
     return;
   }
 
+  // modern grouped-card dashboard
+  if (ld.grid == GRID_MODERN) {
+    modernUpdateSlot(pidNo, data);
+    bt_message = "";
+    return;
+  }
+
   // FIX: pass pidNo (slot) as last arg to every plot function
   switch (gt) {
     case GT_ARC:     plotArc(cellNum, label, data, warn, mn, mx, digit, pidNo);       break;
@@ -1192,6 +1207,10 @@ void updateMeter(uint8_t pidNo, String response) {
 void updateMeter(uint8_t pidNo, float data) {
   if (graphActive) return;
   const LayoutDef &ld = layoutDefs[layout];
+  if (ld.grid == GRID_MODERN) {
+    modernUpdateSlot(pidNo, data);
+    return;
+  }
   if (pidNo >= ld.cellCount) return;
   uint8_t pid     = ld.cells[pidNo].pid;
   uint8_t gt      = ld.cells[pidNo].gaugeType;

@@ -107,7 +107,7 @@ const String pidConfig[26][9] = {
   { "Cmd EGR",    "%",    "012C",  "2", "0",   "100",   "0", "0", "90"   }, // 20
   { "Fuel Pres",  "kPa",  "010A",  "20","0",   "765",   "0", "1", "700"  }, // 21
   { "Fuel Cons",  "l/100","0110",  "22","0",    "50",    "0", "1", "30"   }, // 22
-  { "Cat Temp",   "`C",   "0120",  "18","0",   "1100",  "3", "0", "900"  }, // 23
+  { "Cat Temp",   "`C",   "013C",  "18","0",   "1100",  "3", "0", "900"  }, // 23
   { "Amb Tmp",    "`C",   "0146",  "17","-40",  "70",    "3", "0", "50"   }, // 24
   { "Run Time",   "s",    "011F",  "14","0",   "65535", "0", "0", "0"    }, // 25
 };
@@ -281,7 +281,7 @@ float getTestData(uint8_t pidIdx) {
     case 3:  return 850.0 + sin(t * 0.2)  * 400.0 + random(-20, 20);        // RPM 450-1250
     case 4:  return 13.8  + sin(t * 0.1)  * 0.4  + random(-1, 1) * 0.1;    // Voltage 13.4-14.2v
     case 5:  return 30.0  + sin(t * 0.15) * 10.0 + random(-1, 1);           // Intake 20-40°C
-    case 6:  return 100.0 + sin(t * 0.07) * 10.0 + random(-1, 1);           // Oil Tmp 90-110°C
+    case 6:  return 6.9  + sin(t * 0.07) * 0.8  + random(-1, 1) * 0.1;     // AVG CONS 6-8 L/100km
     case 7:  return 18.0  + sin(t * 0.5)  * 10.0 + random(-2, 2);           // Throttle 8-28%
     case 8:  return 65.0  + sin(t * 0.25) * 30.0 + random(-1, 1);           // SPEED 35-95 km/h
     case 9:  return sin(t * 0.6)  * 4.0           + random(-1, 1) * 0.5;    // Short Fuel trim
@@ -297,7 +297,7 @@ float getTestData(uint8_t pidIdx) {
     case 19: return 18.0 + sin(t * 0.5)  * 10.0 + random(-2, 2);            // Rel Throt
     case 20: return 15.0 + sin(t * 0.3)  * 8.0  + random(-1, 1);            // Cmd EGR
     case 21: return 420.0 + sin(t * 0.4) * 60.0 + random(-5, 5);             // Fuel Pres 360-480 kPa
-    case 22: return 8.0  + sin(t * 0.3)  * 3.0  + random(-1, 1) * 0.2;      // Fuel Rate 5-11 g/s
+    case 22: return 7.8  + sin(t * 0.3)  * 2.5  + random(-1, 1) * 0.2;      // Fuel Cons 5-10 L/100km
     case 23: return 550.0 + sin(t * 0.05) * 100.0 + random(-10, 10);         // Cat Temp 450-650°C
     case 24: return 22.0 + sin(t * 0.08) * 5.0  + random(-1, 1);             // Amb Tmp 17-27°C
     case 25: return t;                                                        // Run Time counts up
@@ -316,6 +316,7 @@ float getTestData(uint8_t pidIdx) {
 #include "meter.h"
 #include "touchscreen.h"
 #include "config.h"
+#include "modern_ui.h"
 
 //----SET UP -----------------------------------
 void setup() {
@@ -393,7 +394,7 @@ warning value: uint16_t
 recent_client_addr : {0x00,0x00,0x00,0x00,0x00,0x00} array of bytes[6]
 }*/
   layout = pref.getUShort("layout", 0);  //load layout setting from NVR
-  if (layout > max_layout) layout = 0;
+  if (layout >= max_layout) layout = 0;
   showsystem = pref.getBool("showsystem", false);             //load showsytem
   tempOffset = pref.getInt("tempOffset", factoryTempOffset);  //load defaultTempoffset
 #ifdef SERIAL_DEBUG
@@ -601,6 +602,7 @@ void loop() {
       float   val    = getTestData(pidIdx);
       graphUpdate(graphPid, val);
     } else {
+      if (ld.grid == GRID_MODERN) modernUpdateVoltage(getTestData(4));
       for (uint8_t slot = 0; slot < ld.cellCount; slot++) {
         uint8_t pidIdx = ld.cells[slot].pid;
         float   val    = getTestData(pidIdx);
@@ -623,8 +625,12 @@ void loop() {
       autoDim();
       if (showsystem) {
         String status = String(pidRead * 1000.0 / (millis() - runtime), 0) + " p/s " + String(tempRead, 1) + "`F ";
-        tft.setTextColor(TFT_YELLOW, TFT_BLACK);
-        tft.drawCentreString(status.c_str(), 159, 0, 2);
+        if (layoutDefs[layout].grid == GRID_MODERN) {
+          modernStatusSystem(status);
+        } else {
+          tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+          tft.drawCentreString(status.c_str(), 159, 0, 2);
+        }
         runtime = millis();
       }
       pidRead = 0;

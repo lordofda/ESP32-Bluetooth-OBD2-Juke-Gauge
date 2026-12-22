@@ -272,3 +272,12 @@ Only applies on first boot or after flash erase — once a layout is saved it bo
 - **Fuel rate (pid 22):** Returns NO DATA on some trucks — safe to leave in layouts
 - **LDR calibration:** `BRIGHT_LIGHT=200` and `DARK_LIGHT=2000` need tuning to your LDR — check serial monitor with `#define SERIAL_DEBUG`
 - **Display driver:** `invertDisplay(true)` is a workaround — root cause may be wrong driver chip in `User_Setup.h`
+---
+
+## Nissan Juke 1.6L (2018) Fork Notes
+
+- Metric PIDs for the Juke: coolant `0105` (°C), intake `010F` (°C), catalyst bank 1 sensor 1 `013C` (°C), MAF `0110`, speed `010D`, RPM `010C`, load `0104`, battery voltage `0142`.
+- Instant fuel consumption (L/100km) is derived from MAF (`0110`) and speed (`010D`); average consumption accumulates trip fuel/distance.
+- **Layout 50 — "Modern Juke"**: grouped icon-card dashboard with a Fuel card (instant + average consumption), a Temps card (coolant, intake, catalyst), and a fixed bottom row (RPM / Speed / Load). Tap any card area to open its full-screen graph; swipe to cycle pages.
+- Engine oil temperature (`015C`) is not supported via Mode 01 on this car (Nissan exposes it via Mode 22 DIDs), so it is intentionally omitted from the Modern page.
+- Bitmap icons for the Modern page are stored in `sketch/VaAndCobOBD2Gauge/image.h`; card rendering lives in `modern_ui.h`.

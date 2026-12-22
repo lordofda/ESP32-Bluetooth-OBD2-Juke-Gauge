@@ -20,6 +20,27 @@
 // ============================================================
 #define GRID_6CELL 0  // two 160px cols, three 80px rows
 #define GRID_4COL  1  // four 80px cols full height
+#define GRID_MODERN 3 // modern grouped icon card dashboard
+
+// ============================================================
+// MODERN PAGE SLOT DEFINITIONS (indices into layoutDefs[].cells)
+// ============================================================
+#define MOD_SLOT_FUEL     0  // pid 22 - instant l/100km
+#define MOD_SLOT_AVG      1  // pid 6  - average l/100km
+#define MOD_SLOT_COOLANT  2  // pid 1  - coolant `C
+#define MOD_SLOT_INTAKE   3  // pid 5  - intake `C
+#define MOD_SLOT_CAT      4  // pid 23 - cat temp `C (013C)
+#define MOD_SLOT_RPM      5  // pid 3  - engine rpm
+#define MOD_SLOT_SPEED    6  // pid 8  - km/h
+#define MOD_SLOT_LOAD     7  // pid 0  - engine load %
+#define MODERN_SLOTS      8
+
+// Forward declarations implemented in modern_ui.h
+void modernInitScreen();
+void modernUpdateSlot(uint8_t slot, float data);
+void modernUpdateVoltage(float volts);
+void modernStatusSystem(const String &status);
+int8_t modernHitTest(uint16_t x, uint16_t y);
 
 // ============================================================
 // STRUCTS
@@ -33,7 +54,7 @@ struct LayoutDef {
   const char* name;
   uint8_t     grid;
   uint8_t     cellCount;
-  CellDef     cells[6];
+  CellDef     cells[8];
   uint8_t     enginePid;
 };
 
@@ -329,6 +350,13 @@ const LayoutDef layoutDefs[] = {
   { "Dashboard", GRID_6CELL, 6, {
     {3,  GT_ARC},     {21, GT_ARC},     {1,  GT_ARC},
     {24, GT_NUMERIC}, {22, GT_NUMERIC}, {25, GT_NUMERIC}
+  }, 4 },
+
+  // 50 - modern grouped icon dashboard (Juke)
+  { "Modern Juke", GRID_MODERN, MODERN_SLOTS, {
+    {22, GT_NUMERIC}, {6,  GT_NUMERIC},
+    {1,  GT_NUMERIC}, {5,  GT_NUMERIC}, {23, GT_NUMERIC},
+    {3,  GT_NUMERIC}, {8,  GT_NUMERIC}, {0,  GT_NUMERIC}
   }, 4 },
 
 };

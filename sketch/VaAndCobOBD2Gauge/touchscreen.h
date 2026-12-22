@@ -316,6 +316,12 @@ void handleTouch() {
   const LayoutDef &ld = layoutDefs[layout];
   int8_t tappedSlot   = -1;
 
+  if (ld.grid == GRID_MODERN) {
+    tappedSlot = modernHitTest(startX, startY);
+    if (tappedSlot >= 0) graphInit(tappedSlot);
+    return;
+  }
+
   if (ld.grid == GRID_6CELL) {
     uint8_t col = (startX < 160) ? 0 : 1;
     uint8_t row = startY / 80;
